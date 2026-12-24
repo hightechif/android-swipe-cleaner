@@ -39,7 +39,7 @@ class ExecuteTrashRequestInteractorTest {
     }
 
     @Test
-    fun `invoke returns request handle and skips legacy delete when request is created`() = runTest {
+    fun `invoke returns request handle when request is created`() = runTest {
         // Arrange
         val action = PendingSystemAction("handle")
         every { mediaStoreRepository.createTrashRequest(listOf("u1")) } returns action
@@ -49,20 +49,5 @@ class ExecuteTrashRequestInteractorTest {
 
         // Assert
         assertThat(result).isEqualTo(action)
-        verify(exactly = 0) { mediaStoreRepository.deleteUrisLegacy(any()) }
-    }
-
-    @Test
-    fun `invoke falls back to legacy delete when no request handle is available`() = runTest {
-        // Arrange
-        every { mediaStoreRepository.createTrashRequest(listOf("u1")) } returns PendingSystemAction(null)
-        every { mediaStoreRepository.deleteUrisLegacy(listOf("u1")) } returns true
-
-        // Act
-        val result = sut(listOf("u1"))
-
-        // Assert
-        assertThat(result.handle).isNull()
-        verify(exactly = 1) { mediaStoreRepository.deleteUrisLegacy(listOf("u1")) }
     }
 }

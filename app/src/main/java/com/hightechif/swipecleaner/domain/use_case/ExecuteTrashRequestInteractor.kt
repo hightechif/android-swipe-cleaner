@@ -11,10 +11,6 @@ class ExecuteTrashRequestInteractor(
 
     override suspend operator fun invoke(uris: List<String>): PendingSystemAction = withContext(Dispatchers.IO) {
         if (uris.isEmpty()) return@withContext PendingSystemAction(null)
-        val result = mediaStoreRepository.createTrashRequest(uris)
-        if (result.handle == null) {
-            mediaStoreRepository.deleteUrisLegacy(uris)
-        }
-        result
+        mediaStoreRepository.createTrashRequest(uris)
     }
 }

@@ -37,7 +37,6 @@ class SwipeViewModel(
                 _state.update { it.copy(albums = albums) }
             }
         }
-        loadMediaImages()
         loadPhotoPool()
     }
 
@@ -45,9 +44,11 @@ class SwipeViewModel(
         _state.update { it.copy(isLoading = true, isSessionFinished = false) }
         viewModelScope.launch {
             try {
+                val images = getMediaImagesUseCase()
                 val pool = getShuffledPhotoPoolUseCase(_state.value.selectedAlbum?.id)
                 _state.update { state ->
                     state.copy(
+                        mediaImages = images,
                         photoPool = pool,
                         currentIndex = 0,
                         keptCount = 0,
@@ -57,7 +58,6 @@ class SwipeViewModel(
                         isSessionFinished = pool.isEmpty()
                     )
                 }
-                loadMediaImages()
             } catch (e: Exception) {
                 Timber.e(e, "Failed to load photo pool")
                 _state.update { it.copy(isLoading = false) }
@@ -81,31 +81,9 @@ class SwipeViewModel(
         }
     }
 
-    fun swipeRight() {
-        val state = _state.value
-        if (state.currentIndex >= state.photoPool.size) return
+    fun swipeRight() = reviewCurrentPhoto(isKept = true) { markImageKeptUseCase(it) }
 
-        val currentUri = state.photoPool[state.currentIndex]
-        viewModelScope.launch {
-            markImageKeptUseCase(currentUri)
-            _state.update { it.advanced().copy(keptCount = it.keptCount + 1) }
-        }
-    }
-
-    fun swipeLeft() {
-        val state = _state.value
-        if (state.currentIndex >= state.photoPool.size) return
-
-        val currentUri = state.photoPool[state.currentIndex]
-        viewModelScope.launch {
-            try {
-                addToTrashUseCase(currentUri)
-                _state.update { it.advanced() }
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to swipe left")
-            }
-        }
-    }
+    fun swipeLeft() = reviewCurrentPhoto(isKept = false) { addToTrashUseCase(it) }
 
     /**
      * Puts a photo that was restored from the trash or kept list back into the deck,
@@ -113,12 +91,15 @@ class SwipeViewModel(
      */
     fun onPhotoRestored(uri: String, wasKept: Boolean) {
         _state.update { state ->
-            val newPhotoPool = state.photoPool.toMutableList()
-            newPhotoPool.add(state.currentIndex.coerceIn(0, newPhotoPool.size), uri)
+            val wasReviewedThisSession = state.photoPool.indexOf(uri) in 0 until state.currentIndex
+            val reviewedCount = if (wasReviewedThisSession) 1 else 0
+            val index = state.currentIndex - reviewedCount
+            val otherPhotos = state.photoPool - uri
             state.copy(
-                photoPool = newPhotoPool,
-                keptCount = if (wasKept) (state.keptCount - 1).coerceAtLeast(0) else state.keptCount,
-                sessionSwipeCount = (state.sessionSwipeCount - 1).coerceAtLeast(0),
+                photoPool = otherPhotos.take(index) + uri + otherPhotos.drop(index),
+                currentIndex = index,
+                keptCount = if (wasKept) state.keptCount - reviewedCount else state.keptCount,
+                sessionSwipeCount = state.sessionSwipeCount - reviewedCount,
                 isSessionFinished = false
             )
         }
@@ -137,11 +118,27 @@ class SwipeViewModel(
         _state.update { it.copy(showMilestoneDialog = false) }
     }
 
-    private fun SwipeScreenState.advanced(): SwipeScreenState {
+    // Advances before saving, so a swipe made during the save reviews the next photo.
+    private fun reviewCurrentPhoto(isKept: Boolean, save: suspend (String) -> Unit) {
+        val state = _state.value
+        val uri = state.photoPool.getOrNull(state.currentIndex) ?: return
+        _state.update { it.advanced(isKept) }
+        viewModelScope.launch {
+            try {
+                save(uri)
+            } catch (e: Exception) {
+                Timber.e(e, "Failed to save swipe")
+                onPhotoRestored(uri, wasKept = isKept)
+            }
+        }
+    }
+
+    private fun SwipeScreenState.advanced(isKept: Boolean): SwipeScreenState {
         val nextIndex = currentIndex + 1
         val newSwipeCount = sessionSwipeCount + 1
         return copy(
             currentIndex = nextIndex,
+            keptCount = if (isKept) keptCount + 1 else keptCount,
             sessionSwipeCount = newSwipeCount,
             showMilestoneDialog = newSwipeCount % MILESTONE_CHECKPOINT_NUMBER == 0,
             isSessionFinished = nextIndex >= photoPool.size

@@ -23,6 +23,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -43,6 +44,7 @@ import com.hightechif.swipecleaner.ui.component.ConfirmDialogComp
 import com.hightechif.swipecleaner.ui.component.EmptySwipeViewComp
 import com.hightechif.swipecleaner.ui.component.FullscreenImageViewerComp
 import com.hightechif.swipecleaner.ui.component.KeptTabContentComp
+import com.hightechif.swipecleaner.ui.component.LimitedPhotoAccessComp
 import com.hightechif.swipecleaner.ui.component.MilestoneDialogComp
 import com.hightechif.swipecleaner.ui.component.SessionCompletedViewComp
 import com.hightechif.swipecleaner.ui.component.SwipeBottomBarComp
@@ -81,8 +83,13 @@ fun SwipeScreen(
 
     TrashRequestEffectComp(
         trashEvents = trashViewModel.trashEvent,
-        onTrashCompleted = trashViewModel::onTrashRequestCompleted
+        onTrashCompleted = {
+            trashViewModel.onTrashRequestCompleted()
+            viewModel.loadMediaImages()
+        }
     )
+
+    LaunchedEffect(state.mediaImages) { keptViewModel.loadMediaImages() }
 
     if (showAlbumSelectorDialog) {
         AlbumSelectorDialogComp(
@@ -218,6 +225,7 @@ fun SwipeScreen(
                                 modifier = Modifier.size(18.dp)
                             )
                         }
+                        LimitedPhotoAccessComp(onAccessUpdated = { viewModel.loadPhotoPool() })
                         Spacer(modifier = Modifier.height(8.dp))
                         if (!state.isLoading && state.photoPool.isNotEmpty() && !state.isSessionFinished) {
                             Text(
@@ -255,6 +263,7 @@ fun SwipeScreen(
 
                                 state.photoPool.isEmpty() -> {
                                     EmptySwipeViewComp(
+                                        isGalleryEmpty = state.mediaImages.isEmpty(),
                                         deleteQueueSize = trashState.deleteQueue.size,
                                         onExecuteTrash = { trashViewModel.executeTrashRequest() },
                                         onSeeKept = { viewModel.setActiveTab(SwipeTab.KEPT) }
@@ -267,7 +276,8 @@ fun SwipeScreen(
                                         keptCount = state.keptCount,
                                         deleteQueueSize = trashState.deleteQueue.size,
                                         onExecuteTrash = { trashViewModel.executeTrashRequest() },
-                                        onSeeKept = { viewModel.setActiveTab(SwipeTab.KEPT) }
+                                        onSeeKept = { viewModel.setActiveTab(SwipeTab.KEPT) },
+                                        onReviewRemaining = { viewModel.selectAlbum(null) }
                                     )
                                 }
 

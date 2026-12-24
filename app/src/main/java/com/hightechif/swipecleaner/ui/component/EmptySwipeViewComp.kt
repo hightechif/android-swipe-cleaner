@@ -26,6 +26,7 @@ import com.hightechif.swipecleaner.ui.theme.SwipeCleanerTheme
 
 @Composable
 fun EmptySwipeViewComp(
+    isGalleryEmpty: Boolean,
     deleteQueueSize: Int,
     onExecuteTrash: () -> Unit,
     onSeeKept: () -> Unit
@@ -38,14 +39,18 @@ fun EmptySwipeViewComp(
         verticalArrangement = Arrangement.Center
     ) {
         Text(
-            text = stringResource(R.string.empty_no_photos_title),
+            text = stringResource(
+                if (isGalleryEmpty) R.string.empty_no_photos_title else R.string.empty_all_reviewed_title
+            ),
             color = Color.White,
             fontSize = 22.sp,
             fontWeight = FontWeight.Bold
         )
         Spacer(modifier = Modifier.height(12.dp))
         Text(
-            text = stringResource(R.string.empty_no_photos_desc),
+            text = stringResource(
+                if (isGalleryEmpty) R.string.empty_no_photos_desc else R.string.empty_all_reviewed_desc
+            ),
             color = Color.LightGray,
             fontSize = 15.sp,
             textAlign = TextAlign.Center,
@@ -95,6 +100,6 @@ fun EmptySwipeViewComp(
 @Composable
 private fun EmptySwipeViewCompPreview() {
     SwipeCleanerTheme {
-        EmptySwipeViewComp(deleteQueueSize = 5, onExecuteTrash = {}, onSeeKept = {})
+        EmptySwipeViewComp(isGalleryEmpty = false, deleteQueueSize = 5, onExecuteTrash = {}, onSeeKept = {})
     }
 }

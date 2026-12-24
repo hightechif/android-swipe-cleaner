@@ -9,7 +9,6 @@ import android.net.Uri
 import android.provider.MediaStore
 import androidx.test.core.app.ApplicationProvider
 import com.google.common.truth.Truth.assertThat
-import com.hightechif.swipecleaner.domain.model.Album
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -116,88 +115,11 @@ class MediaStoreRepositoryTest {
         assertThat(result.single().bucketName).isEqualTo("Unknown")
     }
 
-    @Test
-    fun `queryAllAlbums groups by bucket counts photos and sorts by name`() {
-        // Arrange
-        provider.rows = listOf(
-            row(1, "b2", "Zebra"),
-            row(2, "b1", "Camera"),
-            row(3, "b2", "Zebra")
-        )
-
-        // Act
-        val result = sut.queryAllAlbums()
-
-        // Assert
-        assertThat(result.map(Album::name)).containsExactly("Camera", "Zebra").inOrder()
-        val zebra = result.last()
-        assertThat(zebra.photoCount).isEqualTo(2)
-        assertThat(zebra.coverPhotoUri).endsWith("/1")
-    }
-
-    @Test
-    fun `queryAllAlbums returns empty list when no images`() {
-        // Arrange
-        provider.rows = emptyList()
-
-        // Act
-        val result = sut.queryAllAlbums()
-
-        // Assert
-        assertThat(result).isEmpty()
-    }
-
-    @Test
-    fun `deleteUrisLegacy returns false on Android R and above`() {
-        // Arrange / Act
-        val result = sut.deleteUrisLegacy(listOf("content://media/external/images/media/1"))
-
-        // Assert
-        assertThat(result).isFalse()
-    }
-
-    @Test
-    @Config(sdk = [28])
-    fun `deleteUrisLegacy returns true when every delete succeeds below Android R`() {
-        // Arrange
-        provider.deleteCount = 1
-
-        // Act
-        val result = sut.deleteUrisLegacy(listOf("content://media/external/images/media/1"))
-
-        // Assert
-        assertThat(result).isTrue()
-    }
-
-    @Test
-    @Config(sdk = [28])
-    fun `deleteUrisLegacy returns false when a delete affects no rows below Android R`() {
-        // Arrange
-        provider.deleteCount = 0
-
-        // Act
-        val result = sut.deleteUrisLegacy(listOf("content://media/external/images/media/1"))
-
-        // Assert
-        assertThat(result).isFalse()
-    }
-
-    @Test
-    @Config(sdk = [28])
-    fun `createTrashRequest returns null handle below Android R`() {
-        // Arrange / Act
-        val result = sut.createTrashRequest(listOf("content://media/external/images/media/1"))
-
-        // Assert
-        assertThat(result.handle).isNull()
-    }
-
     private fun row(id: Long, bucketId: String?, bucketName: String?) = arrayOf<Any?>(id, bucketId, bucketName)
 
     class FakeMediaProvider : ContentProvider() {
         var rows: List<Array<Any?>> = emptyList()
         var failOnQuery = false
-        var deleteCount = 1
         var lastSelection: String? = null
         var lastSelectionArgs: Array<String>? = null
 
@@ -224,7 +146,7 @@ class MediaStoreRepositoryTest {
             return cursor
         }
 
-        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?) = deleteCount
+        override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?) = 0
         override fun getType(uri: Uri): String? = null
         override fun insert(uri: Uri, values: ContentValues?): Uri? = null
         override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?) = 0

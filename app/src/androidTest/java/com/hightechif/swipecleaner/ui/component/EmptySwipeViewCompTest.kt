@@ -24,7 +24,7 @@ class EmptySwipeViewCompTest {
     @Test
     fun trashButtonIsDisabledAndLabelledWhenQueueIsEmpty() {
         // Arrange / Act
-        composeRule.setContent { EmptySwipeViewComp(deleteQueueSize = 0, onExecuteTrash = {}, onSeeKept = {}) }
+        composeRule.setContent { EmptySwipeViewComp(isGalleryEmpty = true, deleteQueueSize = 0, onExecuteTrash = {}, onSeeKept = {}) }
 
         // Assert
         composeRule.onNodeWithText(context.getString(R.string.empty_no_photos_to_delete)).assertIsNotEnabled()
@@ -34,7 +34,7 @@ class EmptySwipeViewCompTest {
     fun trashButtonIsEnabledAndInvokesCallbackWhenQueueHasPhotos() {
         // Arrange
         var executed = 0
-        composeRule.setContent { EmptySwipeViewComp(5, onExecuteTrash = { executed++ }, onSeeKept = {}) }
+        composeRule.setContent { EmptySwipeViewComp(isGalleryEmpty = true, deleteQueueSize = 5, onExecuteTrash = { executed++ }, onSeeKept = {}) }
         val label = context.getString(R.string.trash_move_photos, 5)
 
         // Act
@@ -48,12 +48,24 @@ class EmptySwipeViewCompTest {
     fun seeKeptButtonInvokesCallback() {
         // Arrange
         var opened = 0
-        composeRule.setContent { EmptySwipeViewComp(0, onExecuteTrash = {}, onSeeKept = { opened++ }) }
+        composeRule.setContent { EmptySwipeViewComp(isGalleryEmpty = true, deleteQueueSize = 0, onExecuteTrash = {}, onSeeKept = { opened++ }) }
 
         // Act
         composeRule.onNodeWithText(context.getString(R.string.action_see_kept)).performClick()
 
         // Assert
         assertThat(opened).isEqualTo(1)
+    }
+
+    @Test
+    fun reviewedGalleryIsNotReportedAsEmpty() {
+        // Arrange / Act
+        composeRule.setContent {
+            EmptySwipeViewComp(isGalleryEmpty = false, deleteQueueSize = 0, onExecuteTrash = {}, onSeeKept = {})
+        }
+
+        // Assert
+        composeRule.onNodeWithText(context.getString(R.string.empty_all_reviewed_title)).assertExists()
+        composeRule.onNodeWithText(context.getString(R.string.empty_no_photos_title)).assertDoesNotExist()
     }
 }

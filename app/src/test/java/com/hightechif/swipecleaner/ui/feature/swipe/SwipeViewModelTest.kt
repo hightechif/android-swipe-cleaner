@@ -2,6 +2,7 @@ package com.hightechif.swipecleaner.ui.feature.swipe
 
 import com.google.common.truth.Truth.assertThat
 import com.hightechif.swipecleaner.domain.model.Album
+import com.hightechif.swipecleaner.domain.model.MediaImage
 import com.hightechif.swipecleaner.domain.use_case.AddToTrashUseCase
 import com.hightechif.swipecleaner.domain.use_case.GetAllMediaImagesUseCase
 import com.hightechif.swipecleaner.domain.use_case.GetFilteredAlbumsUseCase
@@ -16,6 +17,7 @@ import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.impl.annotations.MockK
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.advanceUntilIdle
 import kotlinx.coroutines.test.runTest
@@ -261,6 +263,22 @@ class SwipeViewModelTest {
     }
 
     @Test
+    fun `loadPhotoPool exposes gallery images when every photo is already reviewed`() = runTest {
+        // Arrange
+        val image = MediaImage(uri = "content://media/1", bucketId = "b1", bucketName = "Camera")
+        coEvery { getMediaImagesUseCase() } returns listOf(image)
+        coEvery { getShuffledPhotoPoolUseCase(any()) } returns emptyList()
+
+        // Act
+        sut = buildSut()
+        advanceUntilIdle()
+
+        // Assert
+        assertThat(sut.state.value.photoPool).isEmpty()
+        assertThat(sut.state.value.mediaImages).containsExactly(image)
+    }
+
+    @Test
     fun `loadPhotoPool stops loading when use case throws`() = runTest {
         // Arrange
         coEvery { getShuffledPhotoPoolUseCase(any()) } throws IllegalStateException("boom")
@@ -317,5 +335,82 @@ class SwipeViewModelTest {
         // Assert
         coVerify(exactly = 0) { markImageKeptUseCase(any()) }
         assertThat(sut.state.value.keptCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `swipeRight returns photo to deck when use case throws`() = runTest {
+        // Arrange
+        coEvery { markImageKeptUseCase(any()) } throws IllegalStateException("boom")
+        advanceUntilIdle()
+
+        // Act
+        sut.swipeRight()
+        advanceUntilIdle()
+
+        // Assert
+        val state = sut.state.value
+        assertThat(state.photoPool[state.currentIndex]).isEqualTo("content://media/1")
+        assertThat(state.keptCount).isEqualTo(0)
+    }
+
+    @Test
+    fun `swipeLeft reviews the next photo when previous swipe is still saving`() = runTest {
+        // Arrange
+        coEvery { markImageKeptUseCase(any()) } coAnswers { delay(SAVE_DELAY_MILLIS) }
+        coEvery { addToTrashUseCase(any()) } coAnswers { delay(SAVE_DELAY_MILLIS) }
+        advanceUntilIdle()
+
+        // Act
+        sut.swipeRight()
+        sut.swipeLeft()
+        advanceUntilIdle()
+
+        // Assert
+        coVerify(exactly = 1) { markImageKeptUseCase("content://media/1") }
+        coVerify(exactly = 1) { addToTrashUseCase("content://media/2") }
+        assertThat(sut.state.value.currentIndex).isEqualTo(2)
+    }
+
+    @Test
+    fun `onPhotoRestored moves photo instead of duplicating it when it was reviewed this session`() = runTest {
+        // Arrange
+        coJustRun { markImageKeptUseCase(any()) }
+        advanceUntilIdle()
+        sut.swipeRight()
+        sut.swipeRight()
+        advanceUntilIdle()
+
+        // Act
+        sut.onPhotoRestored("content://media/1", wasKept = true)
+
+        // Assert
+        val state = sut.state.value
+        assertThat(state.photoPool)
+            .containsExactly("content://media/2", "content://media/1", "content://media/3").inOrder()
+        assertThat(state.currentIndex).isEqualTo(1)
+        assertThat(state.keptCount).isEqualTo(1)
+        assertThat(state.sessionSwipeCount).isEqualTo(1)
+    }
+
+    @Test
+    fun `onPhotoRestored keeps session counts when photo was reviewed in an earlier session`() = runTest {
+        // Arrange
+        coJustRun { markImageKeptUseCase(any()) }
+        advanceUntilIdle()
+        sut.swipeRight()
+        advanceUntilIdle()
+
+        // Act
+        sut.onPhotoRestored("content://media/9", wasKept = true)
+
+        // Assert
+        val state = sut.state.value
+        assertThat(state.photoPool[state.currentIndex]).isEqualTo("content://media/9")
+        assertThat(state.keptCount).isEqualTo(1)
+        assertThat(state.sessionSwipeCount).isEqualTo(1)
+    }
+
+    private companion object {
+        const val SAVE_DELAY_MILLIS = 5L
     }
 }

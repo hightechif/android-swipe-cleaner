@@ -2,10 +2,8 @@ package com.hightechif.swipecleaner.data.repository
 
 import android.content.Context
 import android.net.Uri
-import android.os.Build
 import android.provider.MediaStore
 import androidx.core.net.toUri
-import com.hightechif.swipecleaner.domain.model.Album
 import com.hightechif.swipecleaner.domain.model.MediaImage
 import com.hightechif.swipecleaner.domain.model.PendingSystemAction
 import com.hightechif.swipecleaner.domain.repository.IMediaStoreRepository
@@ -27,20 +25,6 @@ class MediaStoreRepository(
             errorMessage = "Failed to query image URIs from bucket $bucketId"
         ) { _, _, uri -> uri }
 
-    override fun queryAllAlbums(): List<Album> =
-        queryAllMediaImages()
-            .groupBy { it.bucketId }
-            .map { (bucketId, images) ->
-                val cover = images.first()
-                Album(
-                    id = bucketId,
-                    name = cover.bucketName,
-                    coverPhotoUri = cover.uri,
-                    photoCount = images.size
-                )
-            }
-            .sortedBy { it.name }
-
     override fun queryAllMediaImages(): List<MediaImage> =
         queryImages(errorMessage = "Failed to query all media images") { bucketId, bucketName, uri ->
             bucketId?.let { MediaImage(uri, it, bucketName) }
@@ -53,7 +37,7 @@ class MediaStoreRepository(
         transform: (bucketId: String?, bucketName: String, uri: String) -> T?
     ): List<T> {
         val results = mutableListOf<T>()
-        val collection = mediaCollection()
+        val collection = MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
         val projection = arrayOf(
             MediaStore.Images.Media._ID,
             MediaStore.Images.Media.BUCKET_ID,
@@ -82,43 +66,11 @@ class MediaStoreRepository(
         return results
     }
 
-    override fun createTrashRequest(uris: List<String>): PendingSystemAction {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            return try {
-                val pendingIntent = MediaStore.createTrashRequest(
-                    context.contentResolver,
-                    uris.map { it.toUri() },
-                    true
-                )
-                PendingSystemAction(pendingIntent.intentSender)
-            } catch (e: Exception) {
-                Timber.e(e, "Failed to create trash request")
-                PendingSystemAction(null)
-            }
-        }
-        return PendingSystemAction(null)
-    }
-
-    override fun deleteUrisLegacy(uris: List<String>): Boolean {
-        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) {
-            var success = true
-            for (uriStr in uris) {
-                try {
-                    val count = context.contentResolver.delete(uriStr.toUri(), null, null)
-                    if (count <= 0) success = false
-                } catch (e: Exception) {
-                    Timber.e(e, "Failed to delete URI: $uriStr")
-                    success = false
-                }
-            }
-            return success
-        }
-        return false
-    }
-
-    private fun mediaCollection(): Uri = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-        MediaStore.Images.Media.getContentUri(MediaStore.VOLUME_EXTERNAL)
-    } else {
-        MediaStore.Images.Media.EXTERNAL_CONTENT_URI
+    override fun createTrashRequest(uris: List<String>): PendingSystemAction = try {
+        val pendingIntent = MediaStore.createTrashRequest(context.contentResolver, uris.map { it.toUri() }, true)
+        PendingSystemAction(pendingIntent.intentSender)
+    } catch (e: Exception) {
+        Timber.e(e, "Failed to create trash request")
+        PendingSystemAction(null)
     }
 }

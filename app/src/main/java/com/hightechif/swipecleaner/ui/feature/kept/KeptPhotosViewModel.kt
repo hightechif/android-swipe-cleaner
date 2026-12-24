@@ -45,6 +45,10 @@ class KeptPhotosViewModel(
                 _state.update { it.copy(keptPhotos = photos) }
             }
         }
+        loadMediaImages()
+    }
+
+    fun loadMediaImages() {
         viewModelScope.launch {
             try {
                 val images = getMediaImagesUseCase()
