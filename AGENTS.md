@@ -7,7 +7,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 ```text
 Application Name    : SwipeCleaner
 Package Name        : com.hightechif.swipecleaner
-Min SDK             : 26
+Min SDK             : 30
 Target SDK          : 34
 Compile SDK         : 34
 ```
@@ -34,14 +34,14 @@ Detailed standards live in `.claude/skills/android-guide/rules/` (detection `1`,
 
 ## Commands
 
-Single-module Android app (`:app`, package `com.hightechif.swipecleaner`; minSdk 26, compile/target SDK 34).
+Single-module Android app (`:app`, package `com.hightechif.swipecleaner`; minSdk 30, compile/target SDK 34).
 
 ```bash
 ./gradlew assembleDebug                 # build debug APK
 ./gradlew testDebugUnitTest             # all JVM unit tests
 ./gradlew testDebugUnitTest --tests "com.hightechif.swipecleaner.ui.feature.swipe.SwipeViewModelTest"   # one class
 ./gradlew testDebugUnitTest --tests "*SwipeViewModelTest.someMethod"                                     # one test
-./gradlew connectedDebugAndroidTest     # instrumented tests (only a dummy test exists)
+./gradlew connectedDebugAndroidTest     # Compose UI tests for ui/component (needs a device)
 ```
 
 No lint/format tooling is configured beyond default Android lint (`./gradlew lintDebug`).
@@ -59,8 +59,8 @@ Clean Architecture + MVVM, wired with Koin. The whole DI graph lives in one file
 
 - Photos come from Android `MediaStore` via `MediaStoreRepository`; the swipe pool is `MediaStore images − kept_photos − trashed_photos`, shuffled (`GetShuffledPhotoPoolInteractor`).
 - Swipe right → persisted in Room `kept_photos`; swipe left → staged in Room `trashed_photos` (not deleted yet). Actual deletion happens in one batch via `MediaStore.createTrashRequest`, which needs a system confirmation dialog — surfaced through `PendingSystemAction` (domain model) and launched from the UI via an activity-result launcher.
-- Both tables live in a single DB file, `kept_photos.db`, built with `fallbackToDestructiveMigration()` — schema changes wipe user progress, so add real migrations if that matters.
-- Navigation (Navigation Compose) is hosted in `ui/SwipeCleanerApp.kt`; screens are Permission → Swipe → Completion, plus KeptPhotos.
+- Both tables live in a single DB file, `kept_photos.db`, built without a destructive fallback — every schema version bump needs a `Migration` in `data/source/local/Migrations.kt`, or the app crashes when it opens the old database.
+- Navigation (Navigation Compose) is hosted in `ui/SwipeCleanerApp.kt`; screens are Permission → Swipe. The kept, trash and completion views are tabs and states inside the Swipe screen.
 
 ## Conventions
 
