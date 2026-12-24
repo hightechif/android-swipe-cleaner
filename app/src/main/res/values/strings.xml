@@ -16,10 +16,13 @@
     <string name="swipe_tab_trash">Trash</string>
     <string name="swipe_select_folder">Select Folder</string>
     <string name="swipe_all_photos">All Photos</string>
+    <string name="limited_access_add_photos">Limited access: add more photos</string>
 
     <!-- Empty / Completion States -->
     <string name="empty_no_photos_title">No Photos Found</string>
     <string name="empty_no_photos_desc">Your phone gallery is empty or SwipeCleaner doesn\'t have permission to access photos.</string>
+    <string name="empty_all_reviewed_title">All Caught Up</string>
+    <string name="empty_all_reviewed_desc">You\'ve reviewed every photo here. Restore photos from Kept or Trash to review them again.</string>
     <string name="empty_no_photos_to_delete">No Photos to Delete</string>
     <string name="completion_congratulations">Congratulations! 🎉</string>
     <string name="completion_subtitle">You\'ve completed reviewing your gallery!</string>
@@ -31,8 +34,6 @@
 
     <!-- Kept Photos Screen -->
     <string name="kept_title">Kept Photos</string>
-    <string name="kept_no_photos_title">No Kept Photos Yet</string>
-    <string name="kept_no_photos_desc">Photos you swipe right will show up here.</string>
     <string name="kept_view_all">All Kept Photos</string>
     <string name="kept_view_albums">Kept Photos Albums</string>
     <string name="kept_reset_all">Restore All Kept Photos?</string>
@@ -62,4 +63,21 @@
     <string name="milestone_review_trash">Review Trash (%1$d)</string>
     <string name="milestone_reset_progress">Reset Progress?</string>
     <string name="milestone_reset_desc">This will clear all your kept photos. All photos will appear in your swipe session again from the beginning.</string>
+
+    <!-- Added during UI string extraction -->
+    <string name="action_back">Back</string>
+    <string name="action_close_plain">Close</string>
+    <string name="album_photo_count">%1$d photos</string>
+    <string name="milestone_desc">You have swiped %1$d photos in this session. Would you like to review them now or empty your trash?</string>
+    <string name="kept_cd_select_view_mode">Select View Mode</string>
+    <string name="kept_cd_restore_all">Restore All Kept</string>
+    <string name="kept_cd_photo">Kept Photo</string>
+    <string name="kept_empty_short">No kept photos yet.</string>
+    <string name="kept_back_to_albums">Back to Albums (%1$s)</string>
+    <string name="trash_cd_photo">Trash Photo</string>
+    <string name="viewer_cd_photo">Fullscreen detailed photo</string>
+    <string name="swipe_cd_photo">Gallery photo</string>
+    <string name="swipe_cd_keep">Keep Action</string>
+    <string name="swipe_cd_delete">Delete Action</string>
+    <string name="permission_cd_icon">Gallery Icon</string>
 </resources>

@@ -1,9 +1,7 @@
 package com.hightechif.swipecleaner.ui.feature.permission
 
-import android.Manifest
-import android.content.Context
-import android.content.pm.PackageManager
-import android.os.Build
+import com.hightechif.swipecleaner.R
+import androidx.compose.ui.res.stringResource
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -44,7 +42,6 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.core.content.ContextCompat
 import com.hightechif.swipecleaner.ui.theme.SwipeCleanerTheme
 
 @Composable
@@ -52,27 +49,12 @@ fun PermissionScreen(
     onPermissionGranted: () -> Unit
 ) {
     val context = LocalContext.current
-    var permissionsGranted by remember { mutableStateOf(hasRequiredPermissions(context)) }
-
-    val permissionsToRequest = remember {
-        when {
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> arrayOf(
-                Manifest.permission.READ_MEDIA_IMAGES,
-                Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED
-            )
-            Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> arrayOf(Manifest.permission.READ_MEDIA_IMAGES)
-            else -> arrayOf(Manifest.permission.READ_EXTERNAL_STORAGE)
-        }
-    }
+    var permissionsGranted by remember { mutableStateOf(hasPhotoAccess(context)) }
 
     val launcher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
     ) { results ->
-        val isGranted = results.any { it.value }
-        if (isGranted) {
-            permissionsGranted = true
-            onPermissionGranted()
-        }
+        if (results.any { it.value }) permissionsGranted = true
     }
 
     LaunchedEffect(permissionsGranted) {
@@ -123,7 +105,7 @@ fun PermissionScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Default.PhotoLibrary,
-                                contentDescription = "Gallery Icon",
+                                contentDescription = stringResource(R.string.permission_cd_icon),
                                 tint = Color.White,
                                 modifier = Modifier.size(40.dp)
                             )
@@ -132,7 +114,7 @@ fun PermissionScreen(
                         Spacer(modifier = Modifier.height(24.dp))
 
                         Text(
-                            text = "Gallery Access Required",
+                            text = stringResource(R.string.permission_title),
                             color = Color.White,
                             fontSize = 24.sp,
                             fontWeight = FontWeight.Bold,
@@ -142,7 +124,7 @@ fun PermissionScreen(
                         Spacer(modifier = Modifier.height(12.dp))
 
                         Text(
-                            text = "SwipeCleaner needs access to your gallery to show your photos randomly and let you clean them up.",
+                            text = stringResource(R.string.permission_description),
                             color = Color.LightGray,
                             fontSize = 15.sp,
                             textAlign = TextAlign.Center,
@@ -152,7 +134,7 @@ fun PermissionScreen(
                         Spacer(modifier = Modifier.height(32.dp))
 
                         Button(
-                            onClick = { launcher.launch(permissionsToRequest) },
+                            onClick = { launcher.launch(photoPermissions) },
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(56.dp),
@@ -162,26 +144,11 @@ fun PermissionScreen(
                                 contentColor = Color.White
                             )
                         ) {
-                            Text(text = "Allow Access", fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                            Text(text = stringResource(R.string.permission_allow), fontSize = 16.sp, fontWeight = FontWeight.Bold)
                         }
                     }
                 }
             }
-        }
-    }
-}
-
-private fun hasRequiredPermissions(context: Context): Boolean {
-    return when {
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE -> {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED ||
-                    ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_VISUAL_USER_SELECTED) == PackageManager.PERMISSION_GRANTED
-        }
-        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_MEDIA_IMAGES) == PackageManager.PERMISSION_GRANTED
-        }
-        else -> {
-            ContextCompat.checkSelfPermission(context, Manifest.permission.READ_EXTERNAL_STORAGE) == PackageManager.PERMISSION_GRANTED
         }
     }
 }

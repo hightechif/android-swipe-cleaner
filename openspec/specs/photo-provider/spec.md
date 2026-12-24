@@ -11,9 +11,9 @@ The system SHALL query the Android `MediaStore` ContentResolver to obtain the UR
 - **THEN** the system queries MediaStore, subtracts URIs that exist in the kept photos and trashed photos database tables, shuffles the list, and provides the queue.
 
 ### Requirement: MediaStore Trashing Execution
-The system SHALL process the persistent delete queue by requesting the Android OS to move the specified photo URIs to the system trash via `MediaStore.createTrashRequest` (for Android 11+) or the appropriate fallback for older versions, resulting in a single system dialog prompting the user to confirm the deletion.
+The system SHALL process the persistent delete queue by requesting the Android OS to move the specified photo URIs to the system trash via `MediaStore.createTrashRequest`, resulting in a single system dialog prompting the user to confirm the deletion.
 
 #### Scenario: Move Marked Photos to Trash
-- **WHEN** the user triggers the "Move to Trash" command on the Completion Screen
+- **WHEN** the user triggers the "Move to Trash" command on the completion view
 - **THEN** the system requests a MediaStore trash operation for all URIs in the persistent delete queue, showing the OS confirmation dialog.
 

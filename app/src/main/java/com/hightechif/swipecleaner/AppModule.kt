@@ -5,6 +5,7 @@ import com.hightechif.swipecleaner.data.repository.KeptPhotosRepository
 import com.hightechif.swipecleaner.data.repository.MediaStoreRepository
 import com.hightechif.swipecleaner.data.repository.TrashedPhotosRepository
 import com.hightechif.swipecleaner.data.source.local.AppDatabase
+import com.hightechif.swipecleaner.data.source.local.MIGRATION_1_2
 import com.hightechif.swipecleaner.domain.repository.IKeptPhotosRepository
 import com.hightechif.swipecleaner.domain.repository.IMediaStoreRepository
 import com.hightechif.swipecleaner.domain.repository.ITrashedPhotosRepository
@@ -34,6 +35,7 @@ import com.hightechif.swipecleaner.domain.use_case.RestoreFromTrashInteractor
 import com.hightechif.swipecleaner.domain.use_case.RestoreFromTrashUseCase
 import com.hightechif.swipecleaner.ui.feature.kept.KeptPhotosViewModel
 import com.hightechif.swipecleaner.ui.feature.swipe.SwipeViewModel
+import com.hightechif.swipecleaner.ui.feature.trash.TrashViewModel
 import org.koin.android.ext.koin.androidContext
 import org.koin.core.module.dsl.factoryOf
 import org.koin.core.module.dsl.singleOf
@@ -48,7 +50,7 @@ val appModule = module {
             androidContext(),
             AppDatabase::class.java,
             "kept_photos.db"
-        ).fallbackToDestructiveMigration().build()
+        ).addMigrations(MIGRATION_1_2).build()
     }
 
     // DAOs
@@ -76,5 +78,6 @@ val appModule = module {
 
     // ViewModels
     viewModelOf(::SwipeViewModel)
+    viewModelOf(::TrashViewModel)
     viewModelOf(::KeptPhotosViewModel)
 }

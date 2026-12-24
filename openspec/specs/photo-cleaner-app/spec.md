@@ -50,15 +50,15 @@ The Swipe Screen SHALL display a stack containing the current photo and preloade
 - **THEN** the application only displays folders containing unreviewed photos, with their unreviewed counts (total photos minus kept and trashed photos in that folder), updating dynamically when reviews change.
 
 ### Requirement: Completion Screen Statistics and Celebration
-When the photo pool is exhausted, the application SHALL transition to a Completion Screen. The Completion Screen SHALL display the session stats (total reviewed, total marked for deletion) and SHALL play a celebratory Lottie confetti animation regardless of the outcome of the deletion dialog.
+When the photo pool is exhausted, the Swipe Screen SHALL show a completion view. The completion view SHALL display the session stats (total reviewed, total marked for deletion) and SHALL play a celebratory Lottie confetti animation regardless of the outcome of the deletion dialog.
 
 #### Scenario: Session Completed
 - **WHEN** the user swipes the last photo in the pool
-- **THEN** the application navigates to the Completion Screen and plays the confetti Lottie animation.
+- **THEN** the Swipe Screen shows the completion view and plays the confetti Lottie animation.
 
 #### Scenario: Review Remaining Photos Preserves Trash
-- **WHEN** the user clicks "Review Remaining Photos" on the completion screen/view
-- **THEN** the application reloads the photo pool, filters out all photos currently in the delete queue, and preserves the delete queue list.
+- **WHEN** the user clicks "Review Remaining Photos" on the completion view
+- **THEN** the application switches to all photos, reloads the photo pool, filters out all photos currently in the delete queue, and preserves the delete queue list.
 
 ### Requirement: Kept Photos Screen
 The application SHALL provide a Kept Photos Screen/Tab displaying a grid layout of photos currently marked as kept in the database, allowing users to restore individual photos or all kept photos back into the active swipe stack. The screen SHALL support switching view modes between a flat list of all kept photos and a grouped folder list.

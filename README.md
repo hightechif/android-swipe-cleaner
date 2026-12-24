@@ -23,7 +23,7 @@ SwipeCleaner is a simple, intuitive, and interactive Android application designe
 - **Dependency Injection**: Koin
 - **Database**: Room Database
 - **Media Retrieval & Deletion**: Android MediaStore (ContentResolver)
-- **Image Loading**: Coil 3
+- **Image Loading**: Coil 2
 - **Animations**: Lottie Compose
 - **Concurrency**: Kotlin Coroutines & Flows
 - **Navigation**: Jetpack Compose Navigation
@@ -38,8 +38,7 @@ The project is structured following Clean Architecture and MVVM patterns:
 ┌──────────────────────────────────────────────────────────────┐
 │  UI LAYER (Compose)                                          │
 │                                                              │
-│  PermissionScreen   SwipeScreen   CompletionScreen           │
-│  KeptPhotosScreen                                            │
+│  PermissionScreen   SwipeScreen (Swipe, Kept, Trash tabs)    │
 │            │                             │                   │
 │      SwipeViewModel             KeptPhotosViewModel          │
 └────────────────────────┬─────────────────────────────────────┘
@@ -93,11 +92,11 @@ Check Permission
        └────┬──────────────────────────────┘
             │ (Queue Exhausted)
             ▼
-     Completion Screen
+     Completion View (inside Swipe Screen)
      (Confetti Lottie plays automatically)
      ┌─────────────────────────────────────┐
      │  - "Move to Trash" (MediaStore request)
      │  - "See Kept Photos"                │
-     │  - "Reset Progress & Start Over"    │
+     │  - "Review Remaining Photos"        │
      └─────────────────────────────────────┘
 ```
